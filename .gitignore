@@ -1,0 +1,15 @@
+bin/
+obj/
+*.log
+__pycache__/
+
+# Never in this repository: files of the game, data and key of a server
+*.zip
+*.dll
+!src/Amberline.Beta2009.VSync/d3d9.dll
+*.exe
+*.inibin
+*.luaobj
+*.pfx
+serveur.json
+donnees/

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Beta2009Server</AssemblyName>
+    <RootNamespace>Amberline.Beta2009</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Amberline.Beta2009.Checks" />
+    <InternalsVisibleTo Include="Amberline.Beta2009.LobbyChecks" />
+    <EmbeddedResource Include="page.css" LogicalName="page.css" />
+    <EmbeddedResource Include="old-champions.txt" LogicalName="old-champions.txt" />
+    <EmbeddedResource Include="..\Amberline.Beta2009.VSync\d3d9.dll" LogicalName="vsync.dll" />
+    <ProjectReference Include="..\Amberline.Rtmp\Amberline.Rtmp.csproj" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+  </ItemGroup>
+</Project>

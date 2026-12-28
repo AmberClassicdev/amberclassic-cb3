@@ -1,0 +1,25 @@
+[Unit]
+Description=Beta 2009 (lobby, chat et parties)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=beta2009
+WorkingDirectory=@DOSSIER@/Serveur
+Environment=HOME=@DOSSIER@/donnees
+ExecStart=@DOSSIER@/Serveur/Beta2009Server --serveur=@DOSSIER@/donnees
+# Revient tout seul après un plantage, comme la tâche planifiée sous Windows.
+Restart=always
+RestartSec=5
+TimeoutStopSec=60
+LimitNOFILE=65536
+# Lire le programme et le jeu, écrire dans donnees, rien d'autre.
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=@DOSSIER@/donnees
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

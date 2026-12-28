@@ -1,0 +1,732 @@
+# The six champions that the closed beta 1 of March 2009 still had and that never came out, written after its texts and with the numbers of its files.
+# See OwnScripts.cs for the form. Their files hold no script, so every line here is ours; what each one rests on is said above it:
+#   "Text" rests on a text of the closed beta 1, which is not copied here. "Deduced" follows from two of its files. "Guess" is ours, because the spell needs it and no file says it.
+#   "Model" names the working script of September 2009 that the course of ours is taken from: how often it strikes, what ends it, what it does with a shield.
+# Their files are the oldest of that game, and most of their ranges are on a smaller scale than those of the other champions. They are kept.
+# Guess, for all of them: the texts say that Consume Spirit and Torrent raise "spell damage", but no file says by how much a spell grows with it. Every spell with magic
+# damage has the share of its model: a SpellDamageRatio, or the same through GetStat.
+# Sounds: theirs are lost. The effects named Old..._OnCast and Old..._OnHit are made by our archive, show nothing and play a sound that the beta has. Three are those that the
+# files of Rob name; every other one is borrowed by us from the model of the spell or from a spell like it.
+
+# Every champion of September 2009 starts with these two states: what a side gets for a mate who left, and a quarter of the ability power on blows against a turret.
+# ---- Tabu, "48th Slave"
+# Text: "[text not copied]"
+# Deduced: Medium is 200, the radius of Circle of Ancestors, whose text says "Medium Area of Effect" too.
+script CharScript48thSlave
+  on CharOnActivate
+    SpellBuffAdd TargetVar=Owner BuffName=ChampionChampionDelta BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+    SpellBuffAdd TargetVar=Owner BuffName=APBonusDamageToTowers BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+  on UpdateSelfBuffActions
+    If Src1Var=Owner CompareOp=CO_IS_NOT_DEAD
+      ExecutePeriodically TimeBetweenExecutions=0.25
+        ForEachUnitInTargetArea CenterVar=Owner Range=200
+          SpellBuffAdd TargetVar=Unit BuffName=Enfeeble BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_CombatDehancer Duration=0.5
+script Enfeeble
+  on BuffOnUpdateStats
+    IncStat Stat=IncPercentDamageDealtMod Delta=-0.15
+
+# Text: "[text not copied]" 50 to 90 %.
+# Guess: what is passed on is the damage after armor, and nothing reduces it again. Damage or healing that was passed on is not passed back.
+script Tattoo
+  on SelfExecute
+    SpellEffectCreate EffectName=OldTattoo_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on TargetExecute
+    SetVarInTable DestVar=Other DestVarTable=NextBuffVars SrcVar=Owner
+    SpellBuffAdd BuffName=TattooLink BuffType=BUFF_CombatDehancer Duration=20
+    SetVarInTable DestVar=Other DestVarTable=NextBuffVars SrcVar=Target
+    SpellBuffAdd TargetVar=Owner BuffName=TattooLink BuffType=BUFF_CombatEnchancer Duration=20
+script TattooLink
+  on OnBuffActivate
+    SetVarInTable DestVar=Other SrcVar=Other SrcVarTable=InstanceVars
+    If Src1Var=Other Src2Var=Owner CompareOp=CO_SAME_TEAM
+      SpellEffectCreate EffectName=Tattoo_tarA.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+    Else
+      SpellEffectCreate EffectName=Tattoo_tarE.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on BuffOnTakeDamage
+    SetVarInTable DestVar=Other SrcVar=Other SrcVarTable=InstanceVars
+    If Src1Var=Other Src2Var=Owner CompareOp=CO_DIFFERENT_TEAM
+      If Src1Value=DAMAGESOURCE_REACTIVE CompareOp=CO_DAMAGE_SOURCETYPE_IS_NOT
+        SetVarInTable DestVar=Share SrcValueByLevel=[0.5 0.6 0.7 0.8 0.9]
+        Math DestVar=Part Src1Var=DamageAmount Src2Var=Share MathOp=MO_MULTIPLY
+        ApplyDamage AttackerVar=Owner TargetVar=Other Damage=0 DamageVar=Part DamageType=TRUE_DAMAGE SourceDamageType=DAMAGESOURCE_REACTIVE
+  on BuffOnHeal
+    SetVarInTable DestVar=Other SrcVar=Other SrcVarTable=InstanceVars
+    If Src1Var=Other Src2Var=Owner CompareOp=CO_SAME_TEAM
+      IfNotHasBuff BuffName=TattooEcho OwnerVar=Owner AttackerVar=Owner
+        SetVarInTable DestVar=Share SrcValueByLevel=[0.5 0.6 0.7 0.8 0.9]
+        Math DestVar=Part Src1Var=Health Src2Var=Share MathOp=MO_MULTIPLY
+        SpellBuffAdd TargetVar=Other AttackerVar=Other BuffName=TattooEcho BuffType=BUFF_Internal Duration=1
+        IncHealth TargetVar=Other Delta=0 DeltaVar=Part
+        SpellBuffRemove TargetVar=Other AttackerVar=Other BuffName=TattooEcho
+script TattooEcho
+
+# His slot names CircleOfTheAncestors, whose text is empty. Its older file CircleOfAncestors has the same icon, sound and cost, and says:
+# "[text not copied]", "[text not copied]" to 300 and 150.
+# Model for the share of the ability power: Incinerate, 0.5 in the beta.
+# Deduced: CircleoftheAncestors_tarA is for allies and _tarE for enemies, like the two looks of Tattoo.
+script CircleOfTheAncestors
+  on SelfExecute
+    GetCastSpellTargetPos DestVar=Place
+    SpellEffectCreate EffectName=CircleoftheAncestors_eff.prt BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Place
+    SpellEffectCreate EffectName=OldCircle_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on TargetExecute
+    If Src1Var=Target Src2Var=Owner CompareOp=CO_SAME_TEAM
+      IncHealth TargetVar=Target Delta=0 DeltaByLevel=[50 75 100 125 150]
+      SpellEffectCreate EffectName=CircleoftheAncestors_tarA.prt
+    Else
+      SpellEffectCreate EffectName=CircleoftheAncestors_tarE.prt
+      ApplyDamage Damage=0 DamageByLevel=[100 150 200 250 300] SpellDamageRatio=0.5
+
+# Text: "[text not copied]" 4 to 6 s.
+# The script of the state Pacified is that of September 2009.
+# Deduced: Pacify_cas is for the caster, by its name.
+script Pacify
+  on SelfExecute
+    SpellEffectCreate EffectName=Pacify_cas.prt BindObjectVar=Owner TargetObjectVar=Owner
+    SpellEffectCreate EffectName=OldPacify_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on TargetExecute
+    SpellBuffAdd BuffName=Pacified BuffType=BUFF_Silence Duration=0 DurationByLevel=[4 4.5 5 5.5 6]
+
+# Text: "[text not copied]" 75, 115 or 150 per second.
+# Model: Drain. It strikes about twice a second, a shield against spells stops it, and it breaks when the target is 200 further than the range of the cast.
+# Deduced: 3 seconds, as long as both of its looks. Those of Entrench and Lockdown last as long as their texts say, 4 and 5 seconds.
+# Guesses: magic damage, and Tabu gains all of what was lost.
+script SoulDrain
+  ChannelDuration=3
+  on ChannelingStart
+    BreakSpellShields TargetVar=Target
+    SpellBuffAdd BuffName=SoulDrain BuffType=BUFF_Damage Duration=3
+    IfHasBuff BuffName=SoulDrain OwnerVar=Target
+      SpellEffectCreate EffectName=OldSoulDrain_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+      SpellEffectCreate EffectName=SoulDrain_cas.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+      SpellEffectCreate EffectName=SoulDrain_tar.prt EffectIDVar=Loss EffectIDVarTable=InstanceVars
+    Else
+      StopChanneling CasterVar=Owner StopCondition=ChannelingStopCondition_Cancel
+  on ChannelingUpdateActions
+    DistanceBetweenObjects ObjectVar1=Owner ObjectVar2=Target DestVar=Distance
+    If Src1Var=Target CompareOp=CO_IS_DEAD
+      StopChanneling CasterVar=Owner StopCondition=ChannelingStopCondition_Cancel
+    ElseIf Src1Var=Distance Src2Value=400 CompareOp=CO_GREATER_THAN_OR_EQUAL
+      StopChanneling CasterVar=Owner StopCondition=ChannelingStopCondition_Cancel
+    Else
+      ExecutePeriodically TimeBetweenExecutions=0.5 ExecuteImmediately=yes
+        GetManaOrHealth DestVar=Before OwnerVar=Target Function=GetHealth
+        ApplyDamage Damage=0 DamageByLevel=[37.5 57.5 75] SpellDamageRatio=0.2 SourceDamageType=DAMAGESOURCE_PERIODIC
+        GetManaOrHealth DestVar=After OwnerVar=Target Function=GetHealth
+        Math DestVar=Lost Src1Var=Before Src2Var=After MathOp=MO_SUBTRACT
+        IncHealth TargetVar=Owner Delta=0 DeltaVar=Lost
+  on ChannelingStop
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+    SpellEffectRemove EffectIDVar=Loss EffectIDVarTable=InstanceVars
+    SpellBuffRemove TargetVar=Target BuffName=SoulDrain
+
+# ---- Averdrian. The spells of his files cost no mana.
+# Text: "4 Astral Spirits", and of his shield (Averdian_per): "12% damage reduction", 24, 36, 48 and 60 for its five levels.
+# Deduced: 12 % for each Spirit, since his file knows "5 Astral Spirits" too, which makes the 60 %.
+# Its look goes on for an hour, so it is his as long as he has a Spirit.
+# Guess: he starts with the 4, and one comes back every 20 s.
+script CharScriptAverdrian
+  on CharOnActivate
+    SpellBuffAdd TargetVar=Owner BuffName=ChampionChampionDelta BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+    SpellBuffAdd TargetVar=Owner BuffName=APBonusDamageToTowers BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+    SpellBuffAdd TargetVar=Owner BuffName=AstralSpirit BuffAddType=BUFF_STACKS_AND_RENEWS MaxStack=4 NumberStacks=4 Duration=25000
+  on UpdateSelfBuffActions
+    ExecutePeriodically TimeBetweenExecutions=0.5 TrackTimeVar=LastLook ExecuteImmediately=yes
+      If Src1Var=Owner CompareOp=CO_IS_NOT_DEAD
+        GetBuffCountFromCaster DestVar=Count TargetVar=Owner CasterVar=Owner BuffName=AstralSpirit
+        If Src1Var=Count Src2Value=0 CompareOp=CO_GREATER_THAN
+          SpellBuffAdd TargetVar=Owner BuffName=AstralShield BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=0.75
+    ExecutePeriodically TimeBetweenExecutions=20
+      If Src1Var=Owner CompareOp=CO_IS_NOT_DEAD
+        GetBuffCountFromCaster DestVar=Count TargetVar=Owner CasterVar=Owner BuffName=AstralSpirit
+        If Src1Var=Count Src2Value=4 CompareOp=CO_LESS_THAN
+          SpellBuffAdd TargetVar=Owner BuffName=AstralSpirit BuffAddType=BUFF_STACKS_AND_RENEWS MaxStack=4 Duration=25000
+script AstralShield
+  on OnBuffActivate
+    SpellEffectCreate EffectName=Averdian_per.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+script AstralSpirit
+  PersistsThroughDeath=yes
+  on BuffOnUpdateStats
+    IncStat Stat=IncPercentPhysicalReduction Delta=0.12
+    IncStat Stat=IncPercentMagicReduction Delta=0.12
+
+# Text: "[text not copied]" 70 to 270.
+# So armor, resistance, shields against spells and states that make invulnerable do not stop it: DoesntBreakShields and DAMAGESOURCE_INTERNALRAW are what the scripts of
+# September 2009 say for that. Model for the share of the ability power: Disintegrate, 0.6.
+# Its look goes on for 10 seconds, wherever the two go, unless it is taken away. Guess: one second.
+# Guess: AstralBeam_cas2, the sparks and the ball that no file asks for, are shown at the end of the beam.
+script AstralBeam
+  DoesntBreakShields=yes
+  on TargetExecute
+    GetStat Stat=GetFlatMagicDamageMod TargetVar=Owner DestVar=Power
+    SetVarInTable DestVar=Pain SrcValueByLevel=[70 120 170 220 270]
+    Math DestVar=Power Src1Var=Power Src2Value=0.6 MathOp=MO_MULTIPLY
+    Math DestVar=Pain Src1Var=Pain Src2Var=Power MathOp=MO_ADD
+    SetVarInTable DestVar=Struck DestVarTable=NextBuffVars SrcVar=Target
+    SpellBuffAdd TargetVar=Owner AttackerVar=Owner BuffName=AstralBeamLook BuffType=BUFF_Internal Duration=1
+    ApplyDamage Damage=0 DamageVar=Pain DamageType=TRUE_DAMAGE SourceDamageType=DAMAGESOURCE_INTERNALRAW
+script AstralBeamLook
+  on OnBuffActivate
+    SetVarInTable DestVar=Struck SrcVar=Struck SrcVarTable=InstanceVars
+    SpellEffectCreate EffectName=AstralBeam_cas.prt BindObjectVar=Owner TargetObjectVar=Struck EffectIDVar=Look EffectIDVarTable=InstanceVars
+    SpellEffectCreate EffectName=AstralBeam_cas2.prt BindObjectVar=Struck TargetObjectVar=Struck EffectIDVar=End EffectIDVarTable=InstanceVars
+    SpellEffectCreate EffectName=OldAstralBeam_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+    SpellEffectRemove EffectIDVar=End EffectIDVarTable=InstanceVars
+
+# Text: "[text not copied]"
+# The damage reaches as far as the file says, 299. Model for the share of the ability power: Incinerate, 0.5 in the beta. The slow comes with the hit, so a shield stops both.
+script Detonate
+  on SelfExecute
+    SpellEffectCreate EffectName=Detonate_cas.prt BindObjectVar=Owner TargetObjectVar=Owner
+    SpellEffectCreate EffectName=OldDetonate_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on TargetExecute
+    ApplyDamage Damage=0 DamageByLevel=[115 155 195 235 280] SpellDamageRatio=0.5
+    DistanceBetweenObjects ObjectVar1=Owner ObjectVar2=Target DestVar=Distance
+    If Src1Var=Distance Src2Value=100 CompareOp=CO_LESS_THAN_OR_EQUAL
+      SpellBuffAdd BuffName=DetonateSlow BuffType=BUFF_Slow Duration=5
+script DetonateSlow
+  on BuffOnUpdateStats
+    IncStat Stat=IncPercentMultiplicativeMovementSpeedMod Delta=0 DeltaByLevel=[-0.25 -0.3 -0.35 -0.4 -0.45]
+
+# Text: "[text not copied]"
+# Model of the aura: Burning Agony, with its 0.2 of the ability power each second.
+# Deduced: ConsumeSpirit_cas2 is the look of the aura and lasts 10 seconds, so it is shown again; Averdian_per2die is the end of a Spirit, by its name.
+script ConsumeSpirit
+  on CanCast
+    GetBuffCountFromCaster DestVar=Count TargetVar=Owner CasterVar=Owner BuffName=AstralSpirit
+    If Src1Var=Count Src2Value=0 CompareOp=CO_GREATER_THAN
+      SetReturnValue SrcValue=yes
+    Else
+      SetReturnValue SrcValue=no
+  on SelfExecute
+    SpellBuffRemove BuffName=AstralSpirit
+    SpellEffectCreate EffectName=Averdian_per2die.prt BindObjectVar=Owner TargetObjectVar=Owner
+    SpellEffectCreate EffectName=ConsumeSpirit_cas.prt BindObjectVar=Owner TargetObjectVar=Owner
+    SpellEffectCreate EffectName=OldConsumeSpirit_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+    SpellBuffAdd TargetVar=Owner BuffName=ConsumeSpirit BuffAddType=BUFF_REPLACE_EXISTING Duration=60
+  on OnBuffActivate
+    SpellEffectCreate EffectName=ConsumeSpirit_cas2.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+    GetTime DestVar=LastLook DestVarTable=InstanceVars
+    GetTime DestVar=LastTime DestVarTable=InstanceVars
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on BuffOnUpdateStats
+    IncStat Stat=IncFlatMagicDamageMod Delta=0 DeltaByLevel=[14 18 22 26 30]
+  on BuffOnUpdateActions
+    ExecutePeriodically TimeBetweenExecutions=10 TrackTimeVar=LastLook
+      SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+      SpellEffectCreate EffectName=ConsumeSpirit_cas2.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+    ExecutePeriodically TimeBetweenExecutions=1
+      ForEachUnitInTargetArea CenterVar=Owner Range=100
+        ApplyDamage TargetVar=Unit Damage=0 DamageByLevel=[10 15 20 25 30] SpellDamageRatio=0.2 SourceDamageType=DAMAGESOURCE_PERIODIC
+
+# Text: "[text not copied]" 75, 95 or 115.
+# Model: Infinite Duress. It ends as soon as the target can move again, because a shield or something else freed it. The share of the ability power is that of Drain, 0.4 a second.
+# Its two looks go on for an hour and for 5 seconds: they are taken away with the end of the spell.
+script LockDown
+  ChannelDuration=5
+  on ChannelingStart
+    BreakSpellShields TargetVar=Target
+    SpellBuffAdd BuffName=Stun BuffType=BUFF_Stun Duration=5
+    SpellEffectCreate EffectName=OldLockdown_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+    SpellEffectCreate EffectName=Lockdown_cas.prt BindObjectVar=Owner TargetObjectVar=Target EffectIDVar=Beam EffectIDVarTable=InstanceVars
+    SpellEffectCreate EffectName=Lockdown_cas2.prt EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on ChannelingUpdateActions
+    GetStatus TargetVar=Target Status=GetCanMove DestVar=Free
+    If Src1Var=Target CompareOp=CO_IS_DEAD
+      StopChanneling CasterVar=Owner StopCondition=ChannelingStopCondition_Cancel
+    ElseIf Src1Var=Free Value2=yes CompareOp=CO_EQUAL
+      StopChanneling CasterVar=Owner StopCondition=ChannelingStopCondition_Cancel
+    Else
+      ExecutePeriodically TimeBetweenExecutions=1 ExecuteImmediately=yes
+        ApplyDamage Damage=0 DamageByLevel=[75 95 115] SpellDamageRatio=0.4 SourceDamageType=DAMAGESOURCE_PERIODIC
+  on ChannelingStop
+    SpellEffectRemove EffectIDVar=Beam EffectIDVarTable=InstanceVars
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+    SpellBuffRemove TargetVar=Target BuffName=Stun
+
+# ---- Gavd, "The Plant King"
+# Text: "[text not copied]" And of his second passive, Thorns, from the levels 2, 6, 10 and 18 of
+# his file on: "[text not copied]", 15, 20, 25.
+# Guesses: 150 around him, a vine withers after 8 s, thorns deal magic damage. Model of the thorns: Thornmail, nothing for a blow that was dodged or missed. No file has a character for a vine: it is shown with GavdSmallVine,
+# made by our archive: the stump of his effect AnimateVitalis_cas, without its smoke and about a third of its size, for the text says small. The two plants have his own look, small.
+# Guess: everybody walks through the plants. After Entrench a dozen of them grow in a ring around him, and solid ones shut him in until they withered.
+script CharScriptPlantking
+  on CharOnActivate
+    SpellBuffAdd TargetVar=Owner BuffName=ChampionChampionDelta BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+    SpellBuffAdd TargetVar=Owner BuffName=APBonusDamageToTowers BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+  on UpdateSelfBuffActions
+    If Src1Var=Owner CompareOp=CO_IS_NOT_DEAD
+      ExecutePeriodically TimeBetweenExecutions=2
+        GetRandomPointInAreaUnit TargetVar=Owner Radius=150 InnerRadius=50 ResultVar=Place
+        SpawnMinion Name=Vine Skin=TestCube AiScript=idle.lua PosVar=Place Duration=8 Stunned=yes Invulnerable=yes DestVar=Other
+        SpellBuffAdd TargetVar=Other AttackerVar=Owner BuffName=GavdVine BuffType=BUFF_Internal Duration=8
+      ExecutePeriodically TimeBetweenExecutions=0.5 TrackTimeVar=LastThorns
+        SpellBuffAdd TargetVar=Owner BuffName=GavdThorns BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=1
+        ForEachUnitWithBuff BuffName=GavdPlant CasterVar=Owner CenterVar=Owner Range=25000
+          SpellBuffAdd TargetVar=Unit BuffName=GavdThorns BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=1
+script GavdThorns
+  on BuffOnBeingHit
+    If Src1Var=Attacker CompareOp=CO_IS_MELEE
+      If Src1Var=HitResult Value2=HIT_Dodge CompareOp=CO_NOT_EQUAL
+        If Src1Var=HitResult Value2=HIT_Miss CompareOp=CO_NOT_EQUAL
+          SetVarInTable DestVar=Pain SrcValueByLevel=[0 10 10 10 10 15 15 15 15 20 20 20 20 20 20 20 20 25]
+          If Src1Var=Pain Src2Value=0 CompareOp=CO_GREATER_THAN
+            ApplyDamage AttackerVar=Caster TargetVar=Attacker Damage=0 DamageVar=Pain SourceDamageType=DAMAGESOURCE_REACTIVE
+            SpellEffectCreate EffectName=Thorns_tar.prt BindObjectVar=Attacker TargetObjectVar=Attacker
+script GavdVine
+  on OnBuffActivate
+    SpellEffectCreate EffectName=GavdSmallVine.prt BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+script GavdPlant
+  on OnBuffActivate
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetGhosted
+  on BuffOnUpdateStats
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetGhosted
+
+# His spells. Texts: "[text not copied]"; "[text not copied]"; "[text not copied]"
+# Entrench: "[text not copied]"
+# The thorn is that of the file of Animate Thornspitter: its own missile and hit, at 1000.
+# Deduced: Medium is 200, as above. Guesses: the vine nearest to the chosen place is the target; the ward shoots 400 far, as fast as any unit without a pace of its own; roots reach 200; healing reaches 300.
+# Model of the roots: Dark Binding, half of the damage every half second and 0.17 of the ability power with it. Model of the ward: the turret of Heimerdinger, but the
+# ward takes its targets by itself, as every minion with an attack does.
+# Deduced: PlantKingSpellCast_cas goes with the gesture of his three plants, AnimateVitalis_cas with the birth of a Vitalis (its file says so), _tar with everyone it heals.
+script AnimateThornspitter AnimateTrapper AnimateVitalis
+  DoesntBreakShields=yes
+  on CanCast
+    SetVarInTable DestVar=Found SrcValue=no
+    ForEachUnitWithBuff BuffName=GavdVine CasterVar=Owner CenterVar=Owner Range=1000 MaximumUnitsToPick=1
+      SetVarInTable DestVar=Found SrcValue=yes
+    SetReturnValue SrcVar=Found
+  on SelfExecute
+    GetCastSpellTargetPos DestVar=Place
+    GetCastInfo DestVar=Spell Info=GetSpellName
+    SpellEffectCreate EffectName=PlantKingSpellCast_cas.prt BindObjectVar=Owner TargetObjectVar=Owner
+    SetVarInTable DestVar=Plant SrcValue=GrowThornspitter
+    If Src1Var=Spell Src2Value=AnimateTrapper CompareOp=CO_EQUAL
+      SetVarInTable DestVar=Plant SrcValue=GrowTrapper
+    If Src1Var=Spell Src2Value=AnimateVitalis CompareOp=CO_EQUAL
+      SetVarInTable DestVar=Plant SrcValue=GrowVitalis
+    ForEachUnitWithBuff BuffName=GavdVine CasterVar=Owner CenterVar=Place Range=2000 MaximumUnitsToPick=1 IteratorVar=Vine
+      SpellBuffRemove TargetVar=Vine AttackerVar=Owner BuffName=GavdVine
+      SpellBuffAdd TargetVar=Vine BuffNameVar=Plant BuffType=BUFF_Internal Duration=0.05
+      IfHasBuff BuffName=EntrenchReady
+        SpellBuffRemove BuffName=EntrenchReady
+        ForEachUnitWithBuff BuffName=GavdVine CasterVar=Owner CenterVar=Vine Range=200
+          SpellBuffRemove TargetVar=Unit AttackerVar=Owner BuffName=GavdVine
+          SpellBuffAdd TargetVar=Unit BuffNameVar=Plant BuffType=BUFF_Internal Duration=0.05
+script GrowThornspitter
+  on OnBuffActivate
+    SpellEffectCreate EffectName=OldThornspitter_OnCast.troy BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner
+    SpawnMinion Name=Thornspitter Skin=Thornspitter PosVar=Owner Duration=30 Rooted=yes MagicImmune=yes DamageBonus=0 DamageBonusByLevel=[24 28 32 36 40] DestVar=Other
+    SpellBuffAdd TargetVar=Other AttackerVar=Caster BuffName=GavdPlant BuffType=BUFF_Internal Duration=30
+script GrowTrapper
+  on OnBuffActivate
+    SpellEffectCreate EffectName=OldTrapper_OnCast.troy BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner
+    SpellEffectCreate EffectName=AnimateTrapper_tar.prt BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner
+    ForEachUnitInTargetArea AttackerVar=Caster CenterVar=Owner Range=200
+      BreakSpellShields TargetVar=Unit
+      SpellBuffAdd TargetVar=Unit AttackerVar=Caster BuffName=TrapperRoots BuffType=BUFF_Snare Duration=0 DurationByLevel=[3 3.5 4 4.5 5]
+script TrapperRoots
+  on OnBuffActivate
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetNetted
+    SpellEffectCreate EffectName=AnimateTrapper_tar1.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SetStatus TargetVar=Owner SrcValue=no Status=SetNetted
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on BuffOnUpdateStats
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetNetted
+  on BuffOnUpdateActions
+    ExecutePeriodically TimeBetweenExecutions=0.5 ExecuteImmediately=yes
+      ApplyDamage AttackerVar=Caster TargetVar=Owner Damage=25 SpellDamageRatio=0.17 SourceDamageType=DAMAGESOURCE_PERIODIC
+script GrowVitalis
+  on OnBuffActivate
+    SpellEffectCreate EffectName=AnimateVitalis_cas.prt BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner
+    SpellEffectCreate EffectName=OldVitalis_OnCast.troy BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner
+    SpawnMinion Name=Vitalis Skin=Vitalis AiScript=idle.lua PosVar=Owner Duration=20 Rooted=yes DestVar=Other
+    SpellBuffAdd TargetVar=Other AttackerVar=Caster BuffName=GavdPlant BuffType=BUFF_Internal Duration=20
+    SpellBuffAdd TargetVar=Other AttackerVar=Caster BuffName=VitalisPulse BuffType=BUFF_Internal Duration=20
+script VitalisPulse
+  on OnBuffActivate
+    GetTime DestVar=LastTime DestVarTable=InstanceVars
+  on BuffOnUpdateActions
+    ExecutePeriodically TimeBetweenExecutions=3
+      SpellEffectCreate EffectName=AnimateVitalis_eff.prt BindObjectVar=Owner TargetObjectVar=Owner
+      ForEachUnitInTargetArea AttackerVar=Caster CenterVar=Owner Range=300 Flags="AffectFriends AffectHeroes AffectMinions"
+        IncHealth TargetVar=Unit Delta=0 DeltaByLevel=[10 13 16 19 22]
+        SpellEffectCreate EffectName=AnimateVitalis_tar.prt BindObjectVar=Unit TargetObjectVar=Unit OnceIn=2.5
+# Text: "[text not copied]" 25, 33 or 50 % of his maximum per second, ten, fifteen or twenty times the vines, 4, 3 or 2 seconds.
+script Entrench
+  on SelfExecute
+    SpellBuffAdd TargetVar=Owner BuffName=Entrench TickRate=0.1 Duration=0 DurationByLevel=[4 3 2]
+    SpellBuffAdd TargetVar=Owner BuffName=EntrenchReady Duration=25000
+    SetVarInTable DestVar=Count SrcValue=0
+    While Src1Var=Count Src2Value=7 CompareOp=CO_LESS_THAN
+      GetRandomPointInAreaUnit TargetVar=Owner Radius=150 InnerRadius=50 ResultVar=Place
+      SpawnMinion Name=Vine Skin=TestCube AiScript=idle.lua PosVar=Place Duration=8 Stunned=yes Invulnerable=yes DestVar=Other
+      SpellBuffAdd TargetVar=Other AttackerVar=Owner BuffName=GavdVine BuffType=BUFF_Internal Duration=8
+      Math DestVar=Count Src1Var=Count Src2Value=1 MathOp=MO_ADD
+  on OnBuffActivate
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetRooted
+    SpellEffectCreate EffectName=OldEntrench_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+    SpellEffectCreate EffectName=Entrench_cas.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SetStatus TargetVar=Owner SrcValue=no Status=SetRooted
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on BuffOnUpdateStats
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetRooted
+  on BuffOnUpdateActions
+    SetVarInTable DestVar=Wait SrcValueByLevel=[0.2 0.1333 0.1]
+    ExecutePeriodically TimeBetweenExecutions=0 TickTimeVar=Wait TrackTimeVar=LastVine
+      GetRandomPointInAreaUnit TargetVar=Owner Radius=150 InnerRadius=50 ResultVar=Place
+      SpawnMinion Name=Vine Skin=TestCube AiScript=idle.lua PosVar=Place Duration=8 Stunned=yes Invulnerable=yes DestVar=Other
+      SpellBuffAdd TargetVar=Other AttackerVar=Owner BuffName=GavdVine BuffType=BUFF_Internal Duration=8
+    ExecutePeriodically TimeBetweenExecutions=1 ExecuteImmediately=yes
+      GetManaOrHealth DestVar=Whole OwnerVar=Owner Function=GetMaxHealth
+      SetVarInTable DestVar=Share SrcValueByLevel=[0.25 0.33 0.5]
+      Math DestVar=Part Src1Var=Whole Src2Var=Share MathOp=MO_MULTIPLY
+      IncHealth Delta=0 DeltaVar=Part
+script EntrenchReady
+
+# ---- Rob Blackblade. Of his passive only the name is written, "Liberate". His file gives it one effect of 0.2, 0.4, 0.6 and 0.8 at the levels 3, 7, 11 and 15.
+# Guess: more mana regeneration. Priscilla and the older Mundo have these same numbers, and their texts say "+20% Mana Point regeneration". But so do Jax, Tristana and
+# Fiddlesticks, whose texts say something else: they may be what a new file starts with.
+script CharScriptRobBlackblade
+  on UpdateSelfBuffStats
+    IncStat Stat=IncPercentMPRegenMod Delta=0 DeltaByLevel=[0 0 0.2 0.2 0.2 0.2 0.4 0.4 0.4 0.4 0.6 0.6 0.6 0.6 0.8 0.8 0.8 0.8]
+  on CharOnActivate
+    SpellBuffAdd TargetVar=Owner BuffName=ChampionChampionDelta BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+    SpellBuffAdd TargetVar=Owner BuffName=APBonusDamageToTowers BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+# Text: "[text not copied]"
+# Guess: physical damage. Model: Parley.
+# His file names the sounds of Ice Blast here, that of Cryptic Gaze for Vital Blow and that of Rapid Fire for Bravado.
+script Gutbuster
+  CastingBreaksStealth=yes
+  on SelfExecute
+    SpellEffectCreate EffectName=OldGutbuster_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on TargetExecute
+    SpellEffectCreate EffectName=OldGutbuster_OnHit.troy
+    GetStat Stat=GetCritChance TargetVar=Owner DestVar=Chance
+    If Src1Var=Chance CompareOp=CO_RANDOM_CHANCE_LESS_THAN
+      ApplyDamage Damage=0 DamageByLevel=[225 300 375 450 525] DamageType=PHYSICAL_DAMAGE
+    Else
+      ApplyDamage Damage=0 DamageByLevel=[75 100 125 150 175] DamageType=PHYSICAL_DAMAGE
+
+# Text: "[text not copied]" 15 to 35 s. Model: Hide in Shadows. An attack ends it, and so do the spells whose script speaks
+# of breaking stealth. Items and summoner spells do not.
+script Ambush
+  on SelfExecute
+    SpellBuffAdd TargetVar=Owner BuffType=BUFF_Invisibility Duration=0 DurationByLevel=[15 20 25 30 35]
+  on OnBuffActivate
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetStealthed
+    PushCharacterFade TargetVar=Owner FadeAmount=0.2 fadeTime=0.1 IDVar=ID IDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SetStatus TargetVar=Owner SrcValue=no Status=SetStealthed
+    PopCharacterFade TargetVar=Owner IDVar=ID IDVarTable=InstanceVars
+  on BuffOnUpdateStats
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetStealthed
+    IncStat Stat=IncPercentMovementSpeedMod Delta=0 DeltaByLevel=[0.1 0.15 0.2 0.25 0.3]
+  on BuffOnSpellCast
+    GetCastInfo DestVar=Spell Info=GetSpellName
+    If Src1Var=Spell Src2Value=Ambush CompareOp=CO_NOT_EQUAL
+      If Src1Var=CastingBreaksStealth Src1VarTable=SpellVars Value2=yes CompareOp=CO_EQUAL
+        SpellBuffAdd TargetVar=Owner AttackerVar=Owner BuffName=AmbushWasOn BuffType=BUFF_Internal Duration=1
+        SpellBuffRemoveCurrent TargetVar=Owner
+  on BuffOnLaunchAttack
+    SpellBuffRemoveCurrent TargetVar=Owner
+script AmbushWasOn
+
+# Text: "[text not copied]" Guesses: physical damage, and damage ends the sleep as that of September 2009.
+# The files of Vital Blow and Bravado cast them in an instant, and the client shows no gesture for that; but the gestures are there, under their names, so the script starts them.
+script VitalBlow
+  CastingBreaksStealth=yes
+  on TargetExecute
+    PlayAnimation AnimationName=Spell3 ScaleTime=0 TargetVar=Owner
+    SpellEffectCreate EffectName=OldVitalBlow_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+    ApplyDamage Damage=125 DamageType=PHYSICAL_DAMAGE
+    IfHasBuff BuffName=AmbushWasOn
+      SpellBuffAdd BuffName=Stun BuffType=BUFF_Stun Duration=0 DurationByLevel=[1 1.5 2 2.5 3]
+    Else
+      SpellBuffAdd BuffName=VitalBlowSleep BuffType=BUFF_Sleep Duration=0 DurationByLevel=[2 3 4 5 6]
+
+# The Sleep of September 2009, word for word. Its name is ours: the beta's file for Sleep names a look that the client does not have, ours names Global_Sleep.
+script VitalBlowSleep
+  on OnBuffActivate
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetSleep
+  on BuffOnUpdateActions
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetSleep
+  on BuffOnTakeDamage
+    If Value1=DAMAGESOURCE_PERIODIC CompareOp=CO_DAMAGE_SOURCETYPE_IS_NOT
+      SpellBuffRemoveCurrent TargetVar=Owner
+  on OnBuffDeactivate
+    SetStatus TargetVar=Owner SrcValue=no Status=SetSleep
+
+# Text: "[text not copied]"
+script Bravado
+  CastingBreaksStealth=yes
+  on SelfExecute
+    PlayAnimation AnimationName=Spell4 ScaleTime=0 TargetVar=Owner
+    SpellEffectCreate EffectName=OldBravado_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+    SpellBuffAdd TargetVar=Owner Duration=0 DurationByLevel=[5 8 11]
+  on BuffOnUpdateStats
+    IncStat Stat=IncFlatCritChanceMod Delta=1
+
+# ---- Priscilla, "Spider Queen". Text of her passive: "Camouflage: +20% Mana Point regeneration.", 40, 60 and 80, at the levels 3, 7, 11 and 15 of her file.
+script CharScriptSpiderQueen
+  on CharOnActivate
+    SpellBuffAdd TargetVar=Owner BuffName=ChampionChampionDelta BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+    SpellBuffAdd TargetVar=Owner BuffName=APBonusDamageToTowers BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+  on UpdateSelfBuffStats
+    IncStat Stat=IncPercentMPRegenMod Delta=0 DeltaByLevel=[0 0 0.2 0.2 0.2 0.2 0.4 0.4 0.4 0.4 0.6 0.6 0.6 0.6 0.8 0.8 0.8 0.8]
+  on CharOnHitUnit
+    GetSlotSpellInfo DestVar=Thirsty OwnerVar=Owner SpellSlotValue=2 SpellbookType=SPELLBOOK_CHAMPION SlotType=SpellSlots Function=GetSlotSpellLevel
+    If Src1Var=Thirsty Src2Value=0 CompareOp=CO_GREATER_THAN
+      If Src1Var=Target CompareOp=CO_IS_TYPE_AI
+        If Src1Var=Target CompareOp=CO_IS_NOT_TURRET
+          IfNotHasBuff BuffName=ThirstLook OwnerVar=Owner AttackerVar=Owner
+            SpellBuffAdd TargetVar=Owner AttackerVar=Owner BuffName=ThirstLook BuffType=BUFF_Internal Duration=2
+# Deduced: the file of Thirst names the look Thirst_buf for a hit. It lasts 2 seconds, so it is not shown again before it is over.
+script ThirstLook
+  on OnBuffActivate
+    SpellEffectCreate EffectName=Thirst_buf.prt BindObjectVar=Owner TargetObjectVar=Owner
+
+# Text: "[text not copied]" The levels: "Range of up to 80", 125, 170, 215 and 260.
+# The file says 500 at every level and an area of 210, the same as for her other spells. The range is that of the text, the area that of the file, for no text has another.
+# Model: the pull of Rocket Grab, which moves the target to where he stands. The damage falls while the web moves, four times a second and once at the end.
+# Guess: magic damage. No unit is hurt for more than its way to her, so a jump or a recall out of the web costs nothing more.
+# Deduced: Ensnare_cas is for the caster, by its name.
+script Ensnare
+  on AdjustCastInfo
+    SetSpellCastRange NewRange=0 NewRangeByLevel=[80 125 170 215 260]
+  on SelfExecute
+    SpellEffectCreate EffectName=Ensnare_cas.prt BindObjectVar=Owner TargetObjectVar=Owner
+    SpellEffectCreate EffectName=OldEnsnare_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on TargetExecute
+    SpellBuffAdd BuffName=EnsnareNet BuffType=BUFF_Net Duration=1
+    IfHasBuff BuffName=EnsnareNet OwnerVar=Target AttackerVar=Attacker
+      SpellBuffAdd BuffName=EnsnareDrag BuffType=BUFF_Internal TickRate=0.25 Duration=1
+# The Net of September 2009, under a name of ours: the one of the beta has no picture and shows a grey square.
+script EnsnareNet
+  on OnBuffActivate
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetNetted
+  on OnBuffDeactivate
+    SetStatus TargetVar=Owner SrcValue=no Status=SetNetted
+  on BuffOnUpdateStats
+    SetStatus TargetVar=Owner SrcValue=yes Status=SetNetted
+script EnsnareDrag
+  on OnBuffActivate
+    GetUnitPosition UnitVar=Attacker PositionVar=Home
+    GetUnitPosition UnitVar=Owner PositionVar=Last PositionVarTable=InstanceVars
+    DistanceBetweenObjects ObjectVar1=Attacker ObjectVar2=Owner DestVar=Way
+    Math DestVar=Way Src1Var=Way Src2Value=60 MathOp=MO_SUBTRACT
+    Math DestVar=Way Src1Var=Way Src2Value=0 MathOp=MO_MAX
+    SetVarInTable DestVar=Left DestVarTable=InstanceVars SrcVar=Way
+    If Src1Var=Way Src2Value=0 CompareOp=CO_GREATER_THAN
+      Move UnitVar=Owner TargetVar=Home Speed=0 SpeedVar=Way MoveBackBy=60 Gravity=0
+  on BuffOnUpdateActions
+    GetUnitPosition UnitVar=Owner PositionVar=Now
+    DistanceBetweenPoints Point1Var=Now Point2Var=Last Point2VarTable=InstanceVars DestVar=Step
+    Math DestVar=Step Src1Var=Step Src2Var=Left Src2VarTable=InstanceVars MathOp=MO_MIN
+    If Src1Var=Step Src2Value=0 CompareOp=CO_GREATER_THAN
+      Math DestVar=Left DestVarTable=InstanceVars Src1Var=Left Src1VarTable=InstanceVars Src2Var=Step MathOp=MO_SUBTRACT
+      SetVarInTable DestVar=Last DestVarTable=InstanceVars SrcVar=Now
+      Math DestVar=Pain Src1Var=Step Src2Value=1.25 MathOp=MO_MULTIPLY
+      ApplyDamage AttackerVar=Attacker TargetVar=Owner Damage=0 DamageVar=Pain
+  on OnBuffDeactivate
+    GetUnitPosition UnitVar=Owner PositionVar=Now
+    DistanceBetweenPoints Point1Var=Now Point2Var=Last Point2VarTable=InstanceVars DestVar=Step
+    Math DestVar=Step Src1Var=Step Src2Var=Left Src2VarTable=InstanceVars MathOp=MO_MIN
+    If Src1Var=Step Src2Value=0 CompareOp=CO_GREATER_THAN
+      Math DestVar=Pain Src1Var=Step Src2Value=1.25 MathOp=MO_MULTIPLY
+      ApplyDamage AttackerVar=Attacker TargetVar=Owner Damage=0 DamageVar=Pain
+
+# Text: "[text not copied]" Up to 1 to 5 stacks.
+# Models: Frost Shot for the toggle, Deadly Venom for the hit.
+script InjectSpiderlings
+  on SelfExecute
+    IfHasBuff BuffName=InjectSpiderlings
+      SpellBuffRemove BuffName=InjectSpiderlings
+    Else
+      SpellEffectCreate EffectName=OldInject_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+      SpellBuffAdd TargetVar=Owner BuffName=InjectSpiderlings Duration=25000
+  on OnBuffActivate
+    SpellEffectCreate EffectName=InjectSpiderlings_buf.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on BuffOnHitUnit
+    If Src1Var=Target CompareOp=CO_IS_TYPE_AI
+      If Src1Var=Target CompareOp=CO_IS_NOT_TURRET
+        SpellBuffAdd BuffName=SpiderlingPoison BuffType=BUFF_Slow Duration=4
+        SpellBuffAdd BuffName=SpiderlingEgg BuffAddType=BUFF_STACKS_AND_RENEWS BuffType=BUFF_Slow MaxStack=0 MaxStackByLevel=[1 2 3 4 5] Duration=4
+script SpiderlingPoison
+  on BuffOnUpdateStats
+    IncStat Stat=IncPercentMovementSpeedMod Delta=-0.1
+script SpiderlingEgg
+  on BuffOnUpdateStats
+    IncStat Stat=IncPercentMovementSpeedMod Delta=-0.04
+  on BuffOnDeath
+    GetRandomPointInAreaUnit TargetVar=Owner Radius=120 InnerRadius=30 ResultVar=Place
+    SpawnPet Name=Spiderling Skin=SpiderPet MasterVar=Caster PosVar=Place Duration=60 DestVar=Other
+
+# Text: "[text not copied]". 10 to 30 % life steal. Guess: it works as soon as it is learned, so there is nothing to cast.
+script Thirst
+  on CanCast
+    SetReturnValue SrcValue=no
+  on UpdateSelfBuffStats
+    IncStat Stat=IncPercentLifeStealMod Delta=0 DeltaByLevel=[0.1 0.15 0.2 0.25 0.3]
+
+# Text: "[text not copied]" 20, 30 or 40. Guesses: she cannot do anything else meanwhile, and the damage is physical.
+# Model: Infinite Duress, as for Lockdown. Eleven blows.
+# Guess: her blow, twice a second, for the slashing. No gesture has its name.
+script Corpsemaker
+  ChannelDuration=2.75
+  on ChannelingStart
+    BreakSpellShields TargetVar=Target
+    SpellBuffAdd BuffName=Stun BuffType=BUFF_Stun Duration=2.75
+    SpellEffectCreate EffectName=OldCorpsemaker_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+  on ChannelingUpdateActions
+    GetStatus TargetVar=Target Status=GetCanMove DestVar=Free
+    If Src1Var=Target CompareOp=CO_IS_DEAD
+      StopChanneling CasterVar=Owner StopCondition=ChannelingStopCondition_Cancel
+    ElseIf Src1Var=Free Value2=yes CompareOp=CO_EQUAL
+      StopChanneling CasterVar=Owner StopCondition=ChannelingStopCondition_Cancel
+    Else
+      ExecutePeriodically TimeBetweenExecutions=0.25 ExecuteImmediately=yes
+        ApplyDamage Damage=0 DamageByLevel=[20 30 40] DamageType=PHYSICAL_DAMAGE SourceDamageType=DAMAGESOURCE_PERIODIC
+      ExecutePeriodically TimeBetweenExecutions=0.5 TrackTimeVar=LastSlash ExecuteImmediately=yes
+        PlayAnimation AnimationName=Attack1 ScaleTime=0.5 TargetVar=Owner
+        SpellEffectCreate EffectName=CorpseMaker_buf.prt
+        SpellEffectCreate EffectName=OldCorpsemaker_OnHit.troy
+  on ChannelingStop
+    SpellBuffRemove TargetVar=Target BuffName=Stun
+    StopCurrentOverrideAnimation AnimationName=Attack1 TargetVar=Owner
+
+# ---- Well, "The Hydrosoul". Text: "[text not copied]", then 0.5 to 0.9, at the levels 2, 4, 6, 8, 10 and 12 of his file.
+# Its spell file has a range of 200. That is also what an unfilled file has, but no other number exists. Guess: himself too.
+script CharScriptWaterWizard
+  on CharOnActivate
+    SpellBuffAdd TargetVar=Owner BuffName=ChampionChampionDelta BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+    SpellBuffAdd TargetVar=Owner BuffName=APBonusDamageToTowers BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Internal Duration=25000
+  on UpdateSelfBuffActions
+    If Src1Var=Owner CompareOp=CO_IS_NOT_DEAD
+      GetLevel TargetVar=Owner DestVar=Mine
+      If Src1Var=Mine Src2Value=2 CompareOp=CO_GREATER_THAN_OR_EQUAL
+        ExecutePeriodically TimeBetweenExecutions=0.5
+          ForEachUnitInTargetArea CenterVar=Owner Range=200 Flags="AffectFriends AffectHeroes"
+            SpellBuffAdd TargetVar=Unit BuffName=SoothingAura BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Aura Duration=1
+script SoothingAura
+  on BuffOnUpdateStats
+    IncStat Stat=IncFlatMPRegenMod Delta=0 DeltaByLevel=[0 0.4 0.4 0.5 0.5 0.6 0.6 0.7 0.7 0.8 0.8 0.9]
+
+# The files have its name, its icon, the Seahorse that wears the skin of Well, and what Crushing Wave does when it touches one. Deduced: the Seahorse is the elemental.
+# Its file has 440 health, 10 armor, 47 damage and a range of 500, and grows by 42 health, 1.75 armor and 2 damage with each level. It started as a copy of the phoenix, whose
+# name it still has, but these numbers are its own: no other character has them. The look of the summoning is SummonWaterElem_tar.
+# Deduced: its level is that of Well when he summons it, for a spell has no more than five and a file of this kind is made for eighteen.
+# Guesses: it follows him and attacks with his own missile; a rank makes it stay longer, 20 to 30 seconds; the spell waits 30, so that there is one at a time.
+script summonWaterElemental
+  DoesntBreakShields=yes
+  on SelfExecute
+    GetCastSpellTargetPos DestVar=Place
+    SpellEffectCreate EffectName=OldElemental_OnCast.troy BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Place
+    SpellEffectCreate EffectName=SummonWaterElem_tar.prt BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Place
+    GetLevel TargetVar=Owner DestVar=Mine
+    Math DestVar=More DestVarTable=NextBuffVars Src1Var=Mine Src2Value=1 MathOp=MO_SUBTRACT
+    SpawnPet Name="Water Elemental" Skin=Seahorse PosVar=Place Duration=0 DurationByLevel=[20 22.5 25 27.5 30] DestVar=Other
+    FaceDirection TargetVar=Other LocationVar=Place AwayFromVar=Owner
+    SpellBuffAdd TargetVar=Other AttackerVar=Owner BuffName=WaterElemental BuffType=BUFF_Internal Duration=30
+script WaterElemental
+  on BuffOnUpdateStats
+    Math DestVar=Health Src1Var=More Src1VarTable=InstanceVars Src2Value=42 MathOp=MO_MULTIPLY
+    Math DestVar=Armor Src1Var=More Src1VarTable=InstanceVars Src2Value=1.75 MathOp=MO_MULTIPLY
+    Math DestVar=Damage Src1Var=More Src1VarTable=InstanceVars Src2Value=2 MathOp=MO_MULTIPLY
+    IncStat Stat=IncFlatHPPoolMod Delta=0 DeltaVar=Health
+    IncStat Stat=IncFlatArmorMod Delta=0 DeltaVar=Armor
+    IncStat Stat=IncFlatPhysicalDamageMod Delta=0 DeltaVar=Damage
+
+# Text: "[text not copied]" 80 to 270. The file aims it at a unit: it goes on past that unit.
+# Guess: 100 to each side, the radius of the file. Model for the share of the ability power: Flash Frost, which goes through enemies too, 0.5.
+script CrushingWave
+  CastType=3
+  LineWidth=100
+  on SelfExecute
+    SpellEffectCreate EffectName=OldCrushingWave_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+    GetCastSpellTargetPos DestVar=Place
+    ForEachUnitWithBuff BuffName=WaterElemental CasterVar=Owner CenterVar=Owner Range=700
+      DistanceToLine DestVar=Aside ObjectVar=Unit FromVar=Owner ToVar=Place Length=608
+      If Src1Var=Aside Src2Value=130 CompareOp=CO_LESS_THAN
+        SpellBuffAdd TargetVar=Unit BuffName=WaterElementalWave BuffType=BUFF_Internal TickRate=0.25 Duration=1.8
+  on TargetExecute
+    SpellEffectCreate EffectName=OldCrushingWave_OnHit.troy
+    ApplyDamage Damage=0 DamageByLevel=[80 125 170 220 270] SpellDamageRatio=0.5
+script WaterElementalWave
+  on OnBuffActivate
+    SetVarInTable DestVar=Far DestVarTable=InstanceVars SrcValue=0
+  on BuffOnUpdateActions
+    Math DestVar=Far DestVarTable=InstanceVars Src1Var=Far Src1VarTable=InstanceVars Src2Value=90 MathOp=MO_ADD
+    SetVarInTable DestVar=Distance SrcVar=Far SrcVarTable=InstanceVars
+    GetPointByUnitFacingOffset UnitVar=Owner Distance=0 DistanceVar=Distance OffsetAngle=0 PositionVar=Place
+    SpellEffectCreate EffectName=CrushingWave_tar.prt BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Place
+    ForEachUnitInTargetArea CenterVar=Place Range=100
+      IfNotHasBuff BuffName=WaterElementalHit OwnerVar=Unit AttackerVar=Caster
+        SpellBuffAdd TargetVar=Unit AttackerVar=Caster BuffName=WaterElementalHit BuffType=BUFF_Internal Duration=2
+        ApplyDamage AttackerVar=Caster TargetVar=Unit Damage=0 DamageByLevel=[80 125 170 220 270] SpellDamageRatio=0.5
+script WaterElementalHit
+
+# Text: "[text not copied]" 15 to 55 per second, 100 around.
+# Deduced: 4 seconds, as long as its look (see Soul Drain). Guesses: away is less than 45 degrees from straight away, perpendicular the 90 degrees after that; "all units" are all enemies.
+# The file aims it at a unit, the text at a place: the text is followed. Model: Glacial Storm: it does not use up a shield, and it does half of the damage every half second and 0.125 of the ability power with it.
+script Vortex
+  DoesntBreakShields=yes
+  on SelfExecute
+    GetCastSpellTargetPos DestVar=Place
+    SpawnMinion Name=Vortex Skin=TestCube AiScript=idle.lua PosVar=Place Duration=4 Stunned=yes Invulnerable=yes DestVar=Other
+    SpellBuffAdd TargetVar=Other AttackerVar=Owner BuffName=VortexPool BuffType=BUFF_Internal TickRate=0.1 Duration=4
+script VortexPool
+  on OnBuffActivate
+    SpellEffectCreate EffectName=OldVortex_OnCast.troy BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner
+    SpellEffectCreate EffectName=Vortex_eff.prt BindObjectVar=Nothing TargetObjectVar=Nothing PosVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on BuffOnUpdateActions
+    ForEachUnitInTargetArea CenterVar=Owner Range=100
+      MovementAngle DestVar=Away TargetVar=Unit CenterVar=Owner
+      If Src1Var=Away Src2Value=0.7 CompareOp=CO_GREATER_THAN
+        SpellBuffAdd TargetVar=Unit BuffName=VortexPull BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Slow Duration=0.25
+      ElseIf Src1Var=Away Src2Value=-0.7 CompareOp=CO_GREATER_THAN
+        SpellBuffAdd TargetVar=Unit BuffName=VortexDrag BuffAddType=BUFF_RENEW_EXISTING BuffType=BUFF_Slow Duration=0.25
+    ExecutePeriodically TimeBetweenExecutions=0.5 ExecuteImmediately=yes
+      ForEachUnitInTargetArea CenterVar=Owner Range=100
+        ApplyDamage TargetVar=Unit Damage=0 DamageByLevel=[7.5 12.5 17.5 22.5 27.5] SpellDamageRatio=0.125 SourceDamageType=DAMAGESOURCE_PERIODIC
+script VortexPull
+  on BuffOnUpdateStats
+    IncStat Stat=IncPercentMultiplicativeMovementSpeedMod Delta=-0.9
+script VortexDrag
+  on BuffOnUpdateStats
+    IncStat Stat=IncPercentMultiplicativeMovementSpeedMod Delta=-0.3
+
+# Text: "[text not copied]" +10, 20 or 30 of each per second, +20, 30 or 40 spell damage. Guess: 15 seconds. Model: Wish, which reaches the whole map too.
+script Torrent
+  on SelfExecute
+    SpellEffectCreate EffectName=OldTorrent_OnCast.troy BindObjectVar=Owner TargetObjectVar=Owner
+    SpellBuffAdd TargetVar=Owner BuffName=TorrentLook BuffType=BUFF_Internal Duration=15
+    ForEachUnitInTargetArea CenterVar=Owner Range=25000 Flags="AffectFriends AffectHeroes AffectMinions"
+      SpellBuffAdd TargetVar=Unit BuffName=TorrentRain Duration=15
+script TorrentLook
+  PersistsThroughDeath=yes
+  on OnBuffActivate
+    SpellEffectCreate EffectName=Torrent_cas.prt BindObjectVar=Owner TargetObjectVar=Owner EffectIDVar=Look EffectIDVarTable=InstanceVars
+  on OnBuffDeactivate
+    SpellEffectRemove EffectIDVar=Look EffectIDVarTable=InstanceVars
+script TorrentRain
+  on BuffOnUpdateStats
+    IncStat Stat=IncFlatHPRegenMod Delta=0 DeltaByLevel=[10 20 30]
+    IncStat Stat=IncFlatMPRegenMod Delta=0 DeltaByLevel=[10 20 30]
+    If Src1Var=Owner CompareOp=CO_IS_TYPE_HERO
+      IncStat Stat=IncFlatMagicDamageMod Delta=0 DeltaByLevel=[20 30 40]

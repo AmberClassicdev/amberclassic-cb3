@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Amberline.Rtmp</AssemblyName>
+    <RootNamespace>RtmpSharp</RootNamespace>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="LICENSE" CopyToOutputDirectory="PreserveNewest" TargetPath="third-party/RtmpSharp-LICENSE" />
+    <None Include="LICENSE-Amberline" CopyToOutputDirectory="PreserveNewest" TargetPath="third-party/Amberline-LICENSE" />
+    <None Include="THIRD_PARTY_NOTICES.md" CopyToOutputDirectory="PreserveNewest" TargetPath="third-party/RtmpSharp-NOTICES.md" />
+  </ItemGroup>
+</Project>
